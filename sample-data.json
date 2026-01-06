@@ -1,0 +1,64 @@
+{
+  "shifts": [
+    {
+      "day": "2026-01-01",
+      "shift_type": "Morning",
+      "start_time": "08:30",
+      "end_time": "17:00"
+    },
+    {
+      "day": "2026-01-02",
+      "shift_type": "Night",
+      "start_time": "22:00",
+      "end_time": "07:00"
+    },
+    {
+      "day": "2026-01-03",
+      "shift_type": "Morning",
+      "start_time": "08:30",
+      "end_time": "17:00"
+    },
+    {
+      "day": "2026-01-04",
+      "shift_type": null,
+      "start_time": null,
+      "end_time": null
+    },
+    {
+      "day": "2026-01-05",
+      "shift_type": "Afternoon",
+      "start_time": "14:00",
+      "end_time": "22:00"
+    },
+    {
+      "day": "2026-01-06",
+      "shift_type": "Morning",
+      "start_time": "08:30",
+      "end_time": "17:00"
+    },
+    {
+      "day": "2026-01-07",
+      "shift_type": "Night",
+      "start_time": "22:00",
+      "end_time": "07:00"
+    },
+    {
+      "day": "2026-01-08",
+      "shift_type": "Early",
+      "start_time": "06:00",
+      "end_time": "14:30"
+    },
+    {
+      "day": "2026-01-09",
+      "shift_type": "Late",
+      "start_time": "16:00",
+      "end_time": "23:59"
+    },
+    {
+      "day": "2026-01-10",
+      "shift_type": "Split",
+      "start_time": "09:00",
+      "end_time": "18:00"
+    }
+  ]
+}
