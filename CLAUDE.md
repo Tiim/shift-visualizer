@@ -190,6 +190,14 @@ Shift colors are generated in `shiftModel.js:getShiftColor()` using hash-based H
 - Adjust saturation/lightness values for different color palettes
 - Or replace with a fixed color map if deterministic colors are needed
 
+## Deployment & Cache Busting
+
+Pushing to `main` deploys to GitHub Pages via `.github/workflows/deploy.yml`.
+Asset URLs in `index.html` carry a `?v=dev` tag (stylesheet, `app.js`, and an import map
+listing every module). The workflow replaces `dev` with the short commit hash, so browsers
+fetch fresh files after each deploy. **When adding a new JS module, add it to the import map
+in `index.html`**, otherwise it won't be cache-busted. JS files keep plain `./module.js` imports.
+
 ## Technical Constraints
 
 - **No build process**: All code must be valid ES6 that runs directly in browsers

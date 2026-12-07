@@ -5,13 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Visualize daily work shifts with overnight shift handling">
   <title>Shift Visualizer</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=dev">
+  <!--
+    Cache busting: "?v=dev" is replaced with the commit hash by the deploy
+    workflow (.github/workflows/deploy.yml), so every deploy gets fresh URLs.
+    The import map applies the version to modules imported from JavaScript.
+    Add new modules here too.
+  -->
+  <script type="importmap">
+    {
+      "imports": {
+        "./app.js": "./app.js?v=dev",
+        "./dateUtils.js": "./dateUtils.js?v=dev",
+        "./mainView.js": "./mainView.js?v=dev",
+        "./settingsView.js": "./settingsView.js?v=dev",
+        "./shiftModel.js": "./shiftModel.js?v=dev",
+        "./storage.js": "./storage.js?v=dev",
+        "./validation.js": "./validation.js?v=dev"
+      }
+    }
+  </script>
 </head>
 <body>
   <div id="app">
     <div id="main-view" class="view"></div>
     <div id="settings-view" class="view" style="display: none;"></div>
   </div>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=dev"></script>
 </body>
 </html>
