@@ -11,6 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Automatic overnight shift detection and display
 - localStorage persistence (100% client-side, works offline)
 - Merge capability to update existing shifts via JSON input
+- Multiple shifts per date (one JSON entry per shift; single-shift data stays valid)
 - Color-coded shifts based on shift_type (hash-based HSL generation)
 
 ## Running the Application
@@ -62,9 +63,9 @@ app.js (orchestrator)
 - Initialization flow
 
 **2. ShiftManager (shiftModel.js)**: Core business logic class
-- Maintains both an array (`shiftsArray`) and a Map (`shiftsByDate`) for O(1) lookups
+- Maintains both an array (`shiftsArray`) and a Map (`shiftsByDate`, date → array of shifts sorted by start time) for O(1) lookups
 - Handles overnight shift detection via time comparison
-- Implements merge logic (new shifts override existing dates, new dates are added)
+- Implements merge logic (new shifts replace all existing shifts of their dates, new dates are added)
 - **Important**: Uses `_buildIndex()` after any mutation to rebuild the Map
 
 **3. View/Rendering Pattern**: Separation between rendering and event handling
@@ -78,7 +79,7 @@ app.js (orchestrator)
 localStorage (JSON string)
   ↓ loadShifts()
 ShiftManager (internal Map + Array)
-  ↓ getShiftForDate() / getOvernightEndForDate()
+  ↓ getShiftsForDate() / getOvernightEndsForDate()
 View rendering
   ↓
 DOM
@@ -91,7 +92,8 @@ This is the core domain logic of the application:
 1. A shift is "overnight" if `end_time < start_time` (string comparison in HH:MM format)
 2. On the shift's date: Display shows "End time: 07:00 (tomorrow)"
 3. On the next date: Display shows "Yesterday's shift end: 07:00"
-4. Implementation in `shiftModel.js:isOvernightShift()` and `shiftModel.js:getOvernightEndForDate()`
+4. With multiple overnight shifts on one date, all their end times are listed on the next date
+5. Implementation in `shiftModel.js:isOvernightShift()` and `shiftModel.js:getOvernightEndsForDate()`
 
 ### Null Handling
 
@@ -111,7 +113,7 @@ See `validation.js` for JSON schema validation and `shiftModel.js:hasShift()` fo
 {
   "shifts": [
     {
-      "day": "YYYY-MM-DD",        // Required, ISO date format
+      "day": "YYYY-MM-DD",        // Required, ISO date format; may repeat for multiple shifts per date
       "shift_type": "string|null", // Optional, any string or null
       "start_time": "HH:MM|null",  // Optional, 24-hour format or null
       "end_time": "HH:MM|null"     // Optional, 24-hour format or null
@@ -126,7 +128,7 @@ See `validation.js` for JSON schema validation and `shiftModel.js:hasShift()` fo
 
 ### Internal Representation (ShiftManager)
 - `shiftsArray`: Array of shift objects (source of truth)
-- `shiftsByDate`: Map<string, object> for O(1) date lookups
+- `shiftsByDate`: Map<string, object[]> for O(1) date lookups (shifts sorted by start time)
 - Always rebuild Map via `_buildIndex()` after mutations
 
 ## Key Files and Functions
@@ -139,8 +141,10 @@ Pure utility functions for date manipulation:
 
 ### shiftModel.js
 Core business logic:
-- `ShiftManager.getShiftForDate(dateString)`: Get shift for a specific date
-- `ShiftManager.getOvernightEndForDate(dateString)`: Get previous day's overnight end time
+- `ShiftManager.getShiftsForDate(dateString)`: Get all shifts for a date (sorted by start time)
+- `ShiftManager.getShiftForDate(dateString)`: First shift for a date (backwards-compatible helper)
+- `ShiftManager.getOvernightEndsForDate(dateString)`: Get end times of previous day's overnight shifts
+- `ShiftManager.getOvernightEndForDate(dateString)`: Latest such end time or null (backwards-compatible helper)
 - `ShiftManager.isOvernightShift(shift)`: Check if end_time < start_time
 - `ShiftManager.mergeShifts(newShiftsArray)`: Merge/update shifts
 - `getShiftColor(shiftType)`: Hash-based HSL color generation
@@ -198,14 +202,14 @@ Shift colors are generated in `shiftModel.js:getShiftColor()` using hash-based H
 
 1. **Always rebuild index after mutations**: Call `_buildIndex()` after modifying `shiftsArray`
 2. **String comparison for times**: Overnight detection relies on HH:MM string comparison (e.g., "07:00" < "22:00")
-3. **Merge semantics**: `mergeShifts()` overwrites shifts for existing dates, adds new dates
+3. **Merge semantics**: `mergeShifts()` replaces all shifts for each date present in the new data, adds new dates; to change one shift on a multi-shift date, resend all of that date's shifts
 4. **Re-render on state change**: Views are fully re-rendered (no incremental updates)
 5. **Event delegation**: Events are attached after rendering via separate functions
 
 ## Product Requirements
 
 For detailed product specifications, see `prd.md`. Key requirements:
-- Single shift per day (no multiple shifts per date)
+- Multiple shifts per day supported (one JSON entry per shift); single-shift-per-day data remains valid
 - Overnight shift detection based on time comparison
 - Merge capability (not replace) when updating shift data
 - Mobile-responsive design

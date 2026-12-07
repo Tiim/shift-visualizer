@@ -58,13 +58,13 @@ Allow a user to:
 ### In Scope
 
 - Single user, single shift plan stored in `localStorage`
-- One **effective shift per day** (as represented by the JSON entry for that day)
-  - If `start_time`, or `end_time` is `null`, treat as "no shift"
+- One or more shifts per day (each JSON entry with that `day` is one shift)
+  - Data with a single entry per day remains fully supported (backwards compatible)
+  - If both `start_time` and `end_time` are `null`, the entry is treated as "no shift"
 - Navigation by calendar day (not by index in the JSON array)
 
 ### Out of Scope (v1)
 
-- Multiple shifts per day
 - Timezone handling beyond the browser's local time
 - User authentication
 
@@ -196,7 +196,7 @@ Allow a user to:
        - Show an error message (e.g. below textarea)
        - Do not overwrite `localStorage`
      - If valid:
-       - expand the current state with the new shifts, override shifts of existing days
+       - expand the current state with the new shifts, override shifts of existing days (all existing shifts of a day present in the new data are replaced by the new data's shifts for that day)
        - Store the JSON string into `localStorage`
        - Rebuild in-memory `shiftsByDate`
        - Show a small success message (e.g. "Saved successfully")

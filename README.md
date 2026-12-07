@@ -78,7 +78,8 @@ If a shift's end time is earlier than its start time, it's automatically treated
 1. Go to Settings
 2. Paste new JSON with the shifts you want to add or update
 3. Click Save
-4. Shifts for existing dates will be replaced
+4. Shifts for existing dates will be replaced (all shifts of a date present in the new data are replaced by that date's new entries)
+5. To have multiple shifts on one date, add one entry per shift with the same `day`
 5. New dates will be added
 
 ## JSON Format

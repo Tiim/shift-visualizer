@@ -58,6 +58,12 @@
       "day": "2026-01-10",
       "shift_type": "Split",
       "start_time": "09:00",
+      "end_time": "12:00"
+    },
+    {
+      "day": "2026-01-10",
+      "shift_type": "Split",
+      "start_time": "15:00",
       "end_time": "18:00"
     }
   ]

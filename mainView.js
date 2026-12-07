@@ -19,14 +19,14 @@ export function renderMainView(dateString, shiftManager) {
   }
 
   const displayDate = formatDisplayDate(dateString);
-  const shift = shiftManager.getShiftForDate(dateString);
-  const overnightEnd = shiftManager.getOvernightEndForDate(dateString);
+  const shifts = shiftManager.getShiftsForDate(dateString);
+  const overnightEnds = shiftManager.getOvernightEndsForDate(dateString);
 
   return `
     <div class="main-container">
       ${renderDateNavigation(displayDate)}
-      ${overnightEnd ? renderOvernightEnd(overnightEnd) : ''}
-      ${renderShiftDetails(shift, dateString, shiftManager)}
+      ${overnightEnds.length > 0 ? renderOvernightEnd(overnightEnds) : ''}
+      ${renderShiftDetails(shifts, shiftManager)}
       ${renderSettingsButton()}
     </div>
   `;
@@ -57,28 +57,33 @@ function renderDateNavigation(displayDate) {
 
 /**
  * Render overnight shift end notification
- * @param {string} endTime - End time (HH:MM)
+ * @param {string[]} endTimes - End times (HH:MM) of yesterday's overnight shifts
  * @returns {string} HTML string for overnight end display
  */
-function renderOvernightEnd(endTime) {
+function renderOvernightEnd(endTimes) {
+  const body = endTimes.length === 1
+    ? `<p>A shift from yesterday ends today at <strong>${endTimes[0]}</strong></p>`
+    : `<p>${endTimes.length} shifts from yesterday end today at ${endTimes.map(t => `<strong>${t}</strong>`).join(', ')}</p>`;
+
   return `
     <div class="card overnight-end">
       <h3>Yesterday's Shift End</h3>
-      <p>A shift from yesterday ends today at <strong>${endTime}</strong></p>
+      ${body}
     </div>
   `;
 }
 
 /**
  * Render shift details for the current date
- * @param {object|null} shift - Shift object
- * @param {string} dateString - Date being displayed
+ * @param {Array} shifts - Shift objects for the date (may be empty)
  * @param {ShiftManager} shiftManager - ShiftManager instance
  * @returns {string} HTML string for shift details
  */
-function renderShiftDetails(shift, dateString, shiftManager) {
-  // Check if shift exists and has working hours
-  if (!shift || !shiftManager.hasShift(shift)) {
+function renderShiftDetails(shifts, shiftManager) {
+  // Only entries with working hours count as shifts
+  const workingShifts = shifts.filter(shift => shiftManager.hasShift(shift));
+
+  if (workingShifts.length === 0) {
     return `
       <div class="card">
         <h3>Today's Shift</h3>
@@ -87,6 +92,25 @@ function renderShiftDetails(shift, dateString, shiftManager) {
     `;
   }
 
+  const multiple = workingShifts.length > 1;
+  return workingShifts
+    .map((shift, index) => {
+      const title = multiple
+        ? `Today's Shift ${index + 1} of ${workingShifts.length}`
+        : "Today's Shift";
+      return renderShiftCard(shift, title, shiftManager);
+    })
+    .join('');
+}
+
+/**
+ * Render a single shift card
+ * @param {object} shift - Shift object with working hours
+ * @param {string} title - Card heading
+ * @param {ShiftManager} shiftManager - ShiftManager instance
+ * @returns {string} HTML string for the shift card
+ */
+function renderShiftCard(shift, title, shiftManager) {
   // Apply default values per PRD
   const startTime = shift.start_time || '00:00';
   const endTime = shift.end_time || '23:59';
@@ -98,7 +122,7 @@ function renderShiftDetails(shift, dateString, shiftManager) {
 
   return `
     <div class="shift-card" style="background-color: ${backgroundColor}">
-      <h3>Today's Shift</h3>
+      <h3>${title}</h3>
       ${shiftType ? `<p><strong>Shift Type:</strong> ${escapeHtml(shiftType)}</p>` : ''}
       <p><strong>Start Time:</strong> ${startTime}</p>
       <p>

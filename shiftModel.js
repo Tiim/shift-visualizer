@@ -19,45 +19,69 @@ export class ShiftManager {
   }
 
   /**
-   * Build internal date index for O(1) lookups
+   * Build internal date index for O(1) lookups.
+   * Each date maps to an array of shifts, so multiple shifts on the same
+   * date are supported. Data with one shift per date works unchanged.
    * @private
    */
   _buildIndex() {
     this.shiftsByDate.clear();
     for (const shift of this.shiftsArray) {
-      if (shift.day) {
-        this.shiftsByDate.set(shift.day, shift);
+      if (!shift.day) {
+        continue;
       }
+      if (!this.shiftsByDate.has(shift.day)) {
+        this.shiftsByDate.set(shift.day, []);
+      }
+      this.shiftsByDate.get(shift.day).push(shift);
+    }
+    // Keep each day's shifts in chronological order of start time
+    for (const shifts of this.shiftsByDate.values()) {
+      shifts.sort((a, b) => effectiveStart(a).localeCompare(effectiveStart(b)));
     }
   }
 
   /**
-   * Get shift for a specific date
+   * Get all shifts for a specific date, sorted by start time
+   * @param {string} dateString - Date in YYYY-MM-DD format
+   * @returns {Array} Array of shift objects (empty if none)
+   */
+  getShiftsForDate(dateString) {
+    return this.shiftsByDate.get(dateString) || [];
+  }
+
+  /**
+   * Get the first shift for a specific date.
+   * Kept for backwards compatibility; prefer getShiftsForDate().
    * @param {string} dateString - Date in YYYY-MM-DD format
    * @returns {object|null} Shift object or null if not found
    */
   getShiftForDate(dateString) {
-    return this.shiftsByDate.get(dateString) || null;
+    return this.getShiftsForDate(dateString)[0] || null;
   }
 
   /**
-   * Check if previous day's shift ends on the given date (overnight shift)
+   * Get end times of all overnight shifts from the previous day that end on the given date
    * @param {string} dateString - Date in YYYY-MM-DD format
-   * @returns {string|null} End time (HH:MM) if overnight shift ends on this date, null otherwise
+   * @returns {string[]} End times (HH:MM), sorted; empty if none
+   */
+  getOvernightEndsForDate(dateString) {
+    const previousDate = addDays(dateString, -1);
+    return this.getShiftsForDate(previousDate)
+      .filter(shift => this.isOvernightShift(shift))
+      .map(shift => shift.end_time)
+      .sort();
+  }
+
+  /**
+   * Check if previous day's shift ends on the given date (overnight shift).
+   * Kept for backwards compatibility; prefer getOvernightEndsForDate().
+   * @param {string} dateString - Date in YYYY-MM-DD format
+   * @returns {string|null} Latest end time (HH:MM) if an overnight shift ends on this date, null otherwise
    */
   getOvernightEndForDate(dateString) {
-    const previousDate = addDays(dateString, -1);
-    const previousShift = this.getShiftForDate(previousDate);
-
-    if (!previousShift) {
-      return null;
-    }
-
-    if (!this.isOvernightShift(previousShift)) {
-      return null;
-    }
-
-    return previousShift.end_time;
+    const ends = this.getOvernightEndsForDate(dateString);
+    return ends.length > 0 ? ends[ends.length - 1] : null;
   }
 
   /**
@@ -97,27 +121,20 @@ export class ShiftManager {
   }
 
   /**
-   * Merge new shifts with existing data
-   * Overwrites shifts for dates that already exist, adds new dates
+   * Merge new shifts with existing data.
+   * For every date present in the new data, all existing shifts on that date
+   * are replaced by the new shifts for that date (one or many). Dates not in
+   * the new data are left untouched. With one shift per date this behaves
+   * exactly like the previous "overwrite the date" semantics.
    * @param {Array} newShiftsArray - Array of new shift objects
    */
   mergeShifts(newShiftsArray) {
-    for (const newShift of newShiftsArray) {
-      if (!newShift.day) {
-        continue; // Skip shifts without valid day
-      }
+    const validNewShifts = newShiftsArray.filter(shift => shift && shift.day);
+    const replacedDays = new Set(validNewShifts.map(shift => shift.day));
 
-      // Find existing shift with same date
-      const existingIndex = this.shiftsArray.findIndex(s => s.day === newShift.day);
-
-      if (existingIndex >= 0) {
-        // Replace existing shift
-        this.shiftsArray[existingIndex] = newShift;
-      } else {
-        // Add new shift
-        this.shiftsArray.push(newShift);
-      }
-    }
+    this.shiftsArray = this.shiftsArray
+      .filter(shift => !replacedDays.has(shift.day))
+      .concat(validNewShifts);
 
     // Rebuild index after merging
     this._buildIndex();
@@ -130,6 +147,15 @@ export class ShiftManager {
   getAllShifts() {
     return this.shiftsArray;
   }
+}
+
+/**
+ * Start time used for ordering shifts within a day (null start defaults to 00:00)
+ * @param {object} shift - Shift object
+ * @returns {string} HH:MM start time
+ */
+function effectiveStart(shift) {
+  return shift.start_time || '00:00';
 }
 
 /**

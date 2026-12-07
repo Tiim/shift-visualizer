@@ -24,12 +24,15 @@ Example:
   "shifts": [
     {"day": "2026-01-01", "shift_type": "1", "start_time": "08:30", "end_time": "17:00"},
     {"day": "2026-01-02", "shift_type": "ABC", "start_time": "22:00", "end_time": "07:00"},
-    {"day": "2026-01-03", "shift_type": null, "start_time": null, "end_time": null}
+    {"day": "2026-01-03", "shift_type": null, "start_time": null, "end_time": null},
+    {"day": "2026-01-04", "shift_type": "Early", "start_time": "06:00", "end_time": "10:00"},
+    {"day": "2026-01-04", "shift_type": "Late", "start_time": "18:00", "end_time": "22:00"}
   ]
 }
 
 Notes:
 - day: Required, ISO date format (YYYY-MM-DD)
+- Multiple shifts on the same day: add one entry per shift with the same day
 - shift_type: Optional identifier for shift type
 - start_time: 24-hour format (HH:MM) or null
 - end_time: 24-hour format (HH:MM) or null
